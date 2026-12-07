@@ -3,6 +3,7 @@
 namespace Garak\Rummy;
 
 use Garak\Card\Card;
+use Garak\Card\CardValues;
 use Garak\Card\Rank;
 
 /**
@@ -15,7 +16,7 @@ final class CardValue
 
     public static function isJoker(Card $card): bool
     {
-        return Rank::Joker === $card->getRank();
+        return $card->isJoker();
     }
 
     /**
@@ -28,11 +29,11 @@ final class CardValue
 
     public static function ofRank(Rank $rank): int
     {
-        return match ($rank) {
-            Rank::Ace => 1,
-            Rank::Joker => throw new \InvalidArgumentException('A joker has no value on its own.'),
-            default => $rank->getInt(),
-        };
+        if ($rank->isJoker()) {
+            throw new \InvalidArgumentException('A joker has no value on its own.');
+        }
+
+        return CardValues::aceLow()->ofRank($rank);
     }
 
     /**
@@ -40,6 +41,14 @@ final class CardValue
      */
     public static function penalty(Card $card, int $jokerPenalty): int
     {
-        return self::isJoker($card) ? $jokerPenalty : self::of($card);
+        return self::penalties($jokerPenalty)->of($card);
+    }
+
+    /**
+     * Values of the cards left in hand at the end of the game.
+     */
+    public static function penalties(int $jokerPenalty): CardValues
+    {
+        return CardValues::aceLow()->withRank(Rank::Joker, $jokerPenalty);
     }
 }
