@@ -23,7 +23,7 @@ final class Run extends Meld
         $suit = null;
         $first = null;
         foreach ($this->cards as $index => $card) {
-            if (CardValue::isJoker($card)) {
+            if ($card->isJoker()) {
                 continue;
             }
             $suit ??= $card->getSuit();
@@ -59,8 +59,8 @@ final class Run extends Meld
      */
     public static function sort(array $cards): array
     {
-        $jokers = \array_values(\array_filter($cards, static fn (Card $c): bool => CardValue::isJoker($c)));
-        $regular = \array_values(\array_filter($cards, static fn (Card $c): bool => !CardValue::isJoker($c)));
+        $jokers = \array_values(\array_filter($cards, static fn (Card $c): bool => $c->isJoker()));
+        $regular = \array_values(\array_filter($cards, static fn (Card $c): bool => !$c->isJoker()));
         if ([] === $regular) {
             return \array_values($cards);
         }

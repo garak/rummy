@@ -5,6 +5,8 @@ namespace Garak\Rummy;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Garak\Card\Card;
+use Garak\Card\CardBag;
+use Garak\Card\Cards;
 use Garak\Card\Pile;
 use Garak\Rummy\Exception\IllegalMoveException;
 use Garak\Rummy\Exception\NotYourTurnException;
@@ -95,17 +97,12 @@ class Game
         if (\count($cards) < $count * $this->rules->handSize) {
             throw new IllegalMoveException(\sprintf('Not enough cards to deal %d cards to %d players.', $this->rules->handSize, $count));
         }
-        // the stock is drawn from the top, so the first card of the deck must end up on top
-        $this->stock = new Pile(\array_reverse($cards));
+        $this->stock = Pile::createFromTop($cards);
         if (null === $deck) {
             $this->stock->shuffle();
         }
         for ($i = 0; $i < $count; ++$i) {
-            $handCards = [];
-            for ($j = 0; $j < $this->rules->handSize; ++$j) {
-                $handCards[] = $this->stock->draw();
-            }
-            $this->hands[$i] = new Hand($handCards);
+            $this->hands[$i] = new Hand($this->stock->drawMany($this->rules->handSize));
             $this->opened[$i] = false;
             $this->scores[$i] = 0;
         }
@@ -171,17 +168,16 @@ class Game
         $after = new CardBag($layout->getCards());
         $removed = $before->diff($after);
         if ([] !== $removed) {
-            throw new IllegalMoveException(\sprintf('Cards cannot leave the table: %s.', \implode(',', $removed)));
+            throw new IllegalMoveException(\sprintf('Cards cannot leave the table: %s.', self::cardsToString($removed)));
         }
         $played = $after->diff($before);
         if ([] === $played) {
             throw new IllegalMoveException('At least one card from the hand must be played, otherwise draw.');
         }
         $hand = $this->hands[$index];
-        $handBag = new CardBag($hand->getCards());
-        $notInHand = (new CardBag(\array_map(static fn (string $rs): Card => Card::fromRankSuit($rs), $played)))->diff($handBag);
+        $notInHand = (new CardBag($played))->diff(new CardBag($hand->getCards()));
         if ([] !== $notInHand) {
-            throw new IllegalMoveException(\sprintf('Cards not in hand: %s.', \implode(',', $notInHand)));
+            throw new IllegalMoveException(\sprintf('Cards not in hand: %s.', self::cardsToString($notInHand)));
         }
         if (!$this->opened[$index]) {
             if (!$this->table->isPreservedIn($layout)) {
@@ -193,9 +189,7 @@ class Game
             }
         }
 
-        foreach ($played as $rs) {
-            $hand = $hand->play(Card::fromRankSuit($rs));
-        }
+        $hand = $hand->playMany($played);
         $this->hands[$index] = $hand;
         $this->table = $layout;
         $this->opened[$index] = true;
@@ -277,6 +271,14 @@ class Game
         }
         $this->winner = $winner;
         $this->status = GameStatus::Finished;
+    }
+
+    /**
+     * @param list<Card> $cards
+     */
+    private static function cardsToString(array $cards): string
+    {
+        return (new Cards($cards))->toString(true);
     }
 
     private function advance(): void

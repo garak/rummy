@@ -3,6 +3,8 @@
 namespace Garak\Rummy;
 
 use Garak\Card\Card;
+use Garak\Card\CardComparator;
+use Garak\Card\RankOrder;
 
 /**
  * Sorts by suit, then by rummy value (ace first). Jokers go last.
@@ -12,17 +14,6 @@ final class CardSorter
     /** @param array<int|string, Card> $cards */
     public static function sort(array &$cards): void
     {
-        \usort($cards, static function (Card $card1, Card $card2): int {
-            $joker1 = CardValue::isJoker($card1);
-            $joker2 = CardValue::isJoker($card2);
-            if ($joker1 || $joker2) {
-                return $joker1 <=> $joker2;
-            }
-            if (!$card1->getSuit()->isEqual($card2->getSuit())) {
-                return $card1->getSuit()->getInt() <=> $card2->getSuit()->getInt();
-            }
-
-            return CardValue::of($card1) <=> CardValue::of($card2);
-        });
+        \usort($cards, new CardComparator(RankOrder::aceLow()));
     }
 }

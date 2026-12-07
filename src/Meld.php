@@ -3,6 +3,8 @@
 namespace Garak\Rummy;
 
 use Garak\Card\Card;
+use Garak\Card\CardBag;
+use Garak\Card\Cards;
 use Garak\Rummy\Exception\InvalidMeldException;
 
 /**
@@ -65,7 +67,7 @@ abstract class Meld implements \Countable, \Stringable
      */
     public static function createFromString(string $cards, bool $anyOrder = false): self
     {
-        return static::fromCards(\array_map(static fn (string $rs): Card => Card::fromRankSuit($rs), \explode(',', $cards)), $anyOrder);
+        return static::fromCards(Cards::fromString($cards)->toArray(), $anyOrder);
     }
 
     /**
@@ -75,7 +77,7 @@ abstract class Meld implements \Countable, \Stringable
      */
     private static function guess(array $cards): self
     {
-        $regular = \array_filter($cards, static fn (Card $c): bool => !CardValue::isJoker($c));
+        $regular = \array_filter($cards, static fn (Card $c): bool => !$c->isJoker());
         $ranks = \array_unique(\array_map(static fn (Card $c): string => $c->getRank()->value, $regular));
         if (1 === \count($ranks) && \count($cards) <= Rules::MAX_SET_LENGTH) {
             return new Set($cards);
@@ -113,7 +115,7 @@ abstract class Meld implements \Countable, \Stringable
     /** @return list<Card> */
     public function getRegularCards(): array
     {
-        return \array_values(\array_filter($this->cards, static fn (Card $c): bool => !CardValue::isJoker($c)));
+        return \array_values(\array_filter($this->cards, static fn (Card $c): bool => !$c->isJoker()));
     }
 
     public function hasJoker(): bool

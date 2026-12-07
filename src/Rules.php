@@ -3,7 +3,7 @@
 namespace Garak\Rummy;
 
 use Garak\Card\Card;
-use Garak\Card\Rank;
+use Garak\Card\Deck;
 
 /**
  * Game parameters. Defaults match the classic Rummikub setup:
@@ -43,18 +43,6 @@ final readonly class Rules
      */
     public function createDeck(): array
     {
-        $jokersLeft = $this->jokers;
-        $deck = [];
-        foreach (Card::getDeck(num: $this->decks, allowJokers: $this->jokers > 0) as $card) {
-            if (Rank::Joker === $card->getRank()) {
-                if ($jokersLeft <= 0) {
-                    continue;
-                }
-                --$jokersLeft;
-            }
-            $deck[] = $card;
-        }
-
-        return $deck;
+        return (new Deck(copies: $this->decks, jokers: $this->jokers))->getCards();
     }
 }
